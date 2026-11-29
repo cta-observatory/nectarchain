@@ -74,6 +74,13 @@ Bokeh itself registers the login/logout routes and redirects browsers with a sin
   bokeh serve --auth-module=/opt/cta/nectarchain/src/nectarchain/dqm/bokeh_app/auth.py ... bokeh_app
   ```
   with IT's existing `ProxyPass /nectarcam-dqm <SERVER:PORT>/bokeh_app/` (plus the matching `ProxyPassReverse`). Visitors open `/nectarcam-dqm/...`; the proxy rewrites to `/bokeh_app/...` on the Bokeh server.
+
+  > ⚠ **Apache trailing-slash gotcha.** `ProxyPass /nectarcam-dqm http://host:5006/bokeh_app/` (no trailing slash on the *local* side) makes Apache deliver `/nectarcam-dqm/login` to the backend as **`/bokeh_app//login`** (double slash — the trailing `/` of the target is concatenated with the leading `/` of the remainder), which no Bokeh route matches → `404: Not Found` on the public login URL. Use **matching trailing slashes** on both sides:
+  > ```apache
+  > ProxyPass        /nectarcam-dqm/ http://<SERVER>:5006/bokeh_app/
+  > ProxyPassReverse /nectarcam-dqm/ http://<SERVER>:5006/bokeh_app/
+  > ```
+  > A bare `/nectarcam-dqm` (no trailing slash) can be covered with an extra `ProxyPass /nectarcam-dqm http://<SERVER>:5006/bokeh_app/`.
 * **Same path on both sides** (no rewrite) — e.g. a simple `ProxyPass /bokeh_app http://host:5006/bokeh_app`; leave both prefixes at their defaults (`/bokeh_app`). When the prefixes are equal, the module behaves exactly as before.
 
 For security,
