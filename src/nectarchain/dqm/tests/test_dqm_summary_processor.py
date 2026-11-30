@@ -270,12 +270,6 @@ class TestDQMSummary:
         assert hdu.name == "TEST"
         assert hdu is not None
 
-    def test_create_hdu_none_content(self):
-        """Test _create_hdu with None content."""
-        hdu = DQMSummary._create_hdu("TEST", None)
-        assert hdu.name == "TEST"
-        assert hdu is not None
-
     def test_create_hdu_string_content(self):
         """Test _create_hdu with string content."""
         hdu = DQMSummary._create_hdu("TEST", "some string")
@@ -395,29 +389,6 @@ class TestDQMSummary:
             assert processor.tel_id is not None
         except AttributeError:
             pass
-
-    def test_create_hdu_scalar_with_unconvertible_content(self):
-        """Test fallback when Table(np.array([content])) fails for scalar."""
-        import numpy as np_local
-
-        # Mock numpy.array to raise an exception for a specific object
-        original_array = np_local.array
-
-        # Create a sentinel object to identify our test case
-        sentinel = object()
-
-        def mock_array(obj, *args, **kwargs):
-            # If this is our sentinel, fail
-            if obj is sentinel:
-                raise TypeError("Cannot convert to array")
-            return original_array(obj, *args, **kwargs)
-
-        with patch("nectarchain.dqm.dqm_summary_processor.np.array", mock_array):
-            # Pass the sentinel directly
-            # - it will fail when np.array tries to convert it
-            hdu = DQMSummary._create_hdu("TEST", sentinel)
-            assert hdu.name == "TEST"
-            assert hdu is not None
 
     def test_write_all_results_with_forced_exception(self):
         """Test exception handling in write_all_results by forcing an exception."""

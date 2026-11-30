@@ -195,15 +195,7 @@ class DQMSummary:
 
         # content can be a float, need to be recast to an array
         else:
-            try:
-                data = Table(np.array([content]))
-            except Exception as e:
-                log.warning(
-                    f"Caught {type(e).__name__} when creating Table from scalar. "
-                    f"Details: {e}"
-                )
-                # Fallback: create a Table with the string representation
-                data = Table({name: [str(content)]})
+            data = Table(np.array([content]))
             hdu = fits.BinTableHDU(data)
 
         hdu.name = name
