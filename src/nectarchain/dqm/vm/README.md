@@ -116,6 +116,29 @@ Notes:
 * The Bokeh application also writes its own rotating logs to `bokeh_app/logs/app.log` (or the directory given by `$NECTARCHAIN_LOG`).
 * To change the password, update `/etc/dqm/dqm-web-app.env` and run `sudo systemctl restart dqm-web-app`.
 
+### ctapipe auxiliary data (camera geometry) under systemd
+
+The app loads the NectarCam camera geometry through `CameraGeometry.from_name("NectarCam-003")`, which by default makes ctapipe *download* [`NectarCam-003.camgeom.fits.gz`](https://minio-cta.zeuthen.desy.de/dpps-testdata-public/data/ctapipe-test-data/v1.1.0/NectarCam-003.camgeom.fits.gz) into `~/.cache/ctapipe/...`. Under systemd this fails with `PermissionError: [Errno 13] ... /home/nectarcam/.cache/ctapipe/minio-cta.zeuthen.desy.de/...`. This is **not** a filesystem-permission problem — running the same code by hand as the `nectarcam` user works. The shipped unit sets `ProtectHome=true` (systemd sandboxing), which hides `/home` from the service behind an empty, inaccessible mount, so *any* write under `/home` fails with `EACCES` regardless of the on-disk permissions. The download also makes the app depend on an external server at every startup.
+
+Fix it by placing the file in a local directory owned by the service user and pointing ctapipe at it via `CTAPIPE_SVC_PATH`. ctapipe searches that directory (for the bare filename) **before** any download, so the service becomes fully offline for the geometry — and since the file is *read* from a directory outside `/home`, the `ProtectHome` sandbox is never in the way, so **no unit change is required**:
+
+```shell
+sudo mkdir -p /opt/cta/nectarchain/data/ctapipe-svc
+sudo chown nectarcam:nectarcam /opt/cta/nectarchain/data/ctapipe-svc
+sudo -u nectarcam bash -c 'curl -fsSL -o /opt/cta/nectarchain/data/ctapipe-svc/NectarCam-003.camgeom.fits.gz \
+  https://minio-cta.zeuthen.desy.de/dpps-testdata-public/data/ctapipe-test-data/v1.1.0/NectarCam-003.camgeom.fits.gz'
+```
+
+then add to `/etc/dqm/dqm-web-app.env`:
+
+```shell
+CTAPIPE_SVC_PATH=/opt/cta/nectarchain/data/ctapipe-svc
+```
+
+and restart the service (`sudo systemctl restart dqm-web-app`). Verify with `journalctl -u dqm-web-app --no-pager -n 100` that the `PermissionError` is gone and the app page loads. (`dqm-web-app.env` contains a commented-out template line for this.)
+
+> Note: alternatively, ctapipe would accept an env-var redirect of its cache out of `/home` (`CTAPIPE_CACHE`, e.g. `CTAPIPE_CACHE=/opt/cta/nectarchain/cache`), which would also dodge the sandbox — but it keeps the runtime download and the external-dependency, so `CTAPIPE_SVC_PATH` is preferred.
+
 ## How to back the database up ?
 
 Backups of the DQM ZODB database can be created, from the _primary_ VM, with (cf. e.g. https://docs.docker.com/storage/volumes/#back-up-a-volume):
