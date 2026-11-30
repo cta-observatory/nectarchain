@@ -162,19 +162,9 @@ class DQMSummary:
                 if arr.ndim == 0:
                     arr = arr.reshape(1)  # Convert scalar to 1D
                 data[name] = arr
-                try:
-                    hdu = fits.BinTableHDU(data)
-                except Exception as e:
-                    log.error(f"Failed to create BinTableHDU from 1D array: {e}")
-                    data = Table()
-                    hdu = fits.BinTableHDU(data)
+                hdu = fits.BinTableHDU(data)
             else:
-                try:
-                    hdu = fits.ImageHDU(arr)
-                except Exception as e:
-                    log.error(f"Failed to create ImageHDU from array: {e}")
-                    data = Table()
-                    hdu = fits.BinTableHDU(data)
+                hdu = fits.ImageHDU(arr)
 
         # sometimes content can be a dict, as from trigger_statistics
         elif isinstance(content, dict):
@@ -196,23 +186,12 @@ class DQMSummary:
                     # the string representation of the dict
                     data = Table({name: [str(content)]})
 
-            try:
-                hdu = fits.BinTableHDU(data)
-            except Exception as e:
-                log.error(f"Failed to create BinTableHDU from dict: {e}")
-                # Last resort: create an empty HDU
-                data = Table()
-                hdu = fits.BinTableHDU(data)
+            hdu = fits.BinTableHDU(data)
 
         # Handle astropy Table objects directly
         elif isinstance(content, Table):
             # Content is already a Table, use it as the HDU data
-            try:
-                hdu = fits.BinTableHDU(content, name=name)
-            except Exception as e:
-                log.error(f"Failed to create BinTableHDU from Table: {e}")
-                data = Table()
-                hdu = fits.BinTableHDU(data)
+            hdu = fits.BinTableHDU(content, name=name)
 
         # content can be a float, need to be recast to an array
         else:
@@ -225,12 +204,7 @@ class DQMSummary:
                 )
                 # Fallback: create a Table with the string representation
                 data = Table({name: [str(content)]})
-            try:
-                hdu = fits.BinTableHDU(data)
-            except Exception as e:
-                log.error(f"Failed to create BinTableHDU from scalar: {e}")
-                data = Table()
-                hdu = fits.BinTableHDU(data)
+            hdu = fits.BinTableHDU(data)
 
         hdu.name = name
         return hdu
