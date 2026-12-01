@@ -825,3 +825,25 @@ def test_camera_display_pixel_picker_callback_mixed_waveforms():
         ]
         assert any("WF-PHY" in title for title in titles)
         assert any("WF-PED" in title for title in titles)
+
+
+def test_make_trigger_timestamps_vs_ids_export():
+    for runid in list(test_dict.keys()):
+        categorized = categorize_source_data(test_dict[runid])
+        result = make_trigger_timestamps_vs_ids(
+            trigger_events_data=categorized["trigger_events"], runid=runid
+        )
+        for parentkey, (fig, header_col) in result.items():
+            buttons = header_col.children[1].children
+            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
+            assert any(fig.id in cls for cls in fig.css_classes)
+
+
+def test_make_timelines_export():
+    for runid in list(test_dict.keys()):
+        categorized = categorize_source_data(test_dict[runid])
+        result = make_timelines(timelines_data=categorized["timelines"], runid=runid)
+        for parentkey, (fig, header_col) in result.items():
+            buttons = header_col.children[1].children
+            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
+            assert any(fig.id in cls for cls in fig.css_classes)
