@@ -933,13 +933,17 @@ def get_bad_pixels_position(camera_displays_data, image_shape):
             image_badpix_low_gain = camera_displays_data[
                 "CAMERA-BADPIX-PHY-OVEREVENTS-HIGH-GAIN"
             ]["CAMERA-BadPix-PHY-OverEVENTS-HIGH-GAIN"]
+        else:
+            # No bad pixel data available, create empty masks
+            image_badpix_high_gain = np.zeros(shape=constants.N_PIXELS)
+            image_badpix_low_gain = image_badpix_high_gain
 
         mask_bad_pixels_high_gain = image_badpix_high_gain >= 1.0
         # FIXME: bad pixels for High and Low gain may be the same
         # (although it may depend on the definition of bad pixel),
         # the mask defined below may be obsolete
         mask_bad_pixels_low_gain = image_badpix_low_gain >= 1.0
-    except KeyError as e:
+    except (KeyError, AttributeError) as e:
         mask_bad_pixels_high_gain = np.zeros(shape=constants.N_PIXELS, dtype=bool)
         mask_bad_pixels_low_gain = mask_bad_pixels_high_gain
         logger.error(f"Exception '{e}', bad pixels flag not found in the database")
