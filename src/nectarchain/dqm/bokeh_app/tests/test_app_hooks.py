@@ -1041,20 +1041,6 @@ def test_make_camera_display_with_valueerror_on_image():
 
 def test_make_camera_display_with_keyerror_on_image():
     """Test make_camera_display when display.image raises KeyError"""
-    # from nectarchain.dqm.bokeh_app.camera_displays import CameraDisplayNectarCAM
-
-    # # Create test data
-    # test_data = {
-    #     "TEST-KEY": {
-    #         "TEST-SUBKEY": np.random.normal(size=geom.n_pixels)
-    #     },
-    #     "CAMERA-BADPIX-PHY-OVEREVENTS-HIGH-GAIN": {
-    #         "CAMERA-BadPix-PHY-OverEVENTS-HIGH-GAIN": np.array(
-    #             [0, 1, 2] + [0] * (geom.n_pixels - 3)
-    #         )
-    #     }
-    # }
-
     # This is hard to mock directly, so let's test with wrong-shaped data
     # that would cause a KeyError in the underlying ctapipe CameraDisplay
     # Actually, let's create data with wrong number of pixels
