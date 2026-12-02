@@ -7,7 +7,9 @@ EXPORT_CSS_PREFIX = "nectarchain-export-"
 
 PNG_EXPORT_JS = r"""
 function deep_query_all(root, selector, acc = []) {
-    const scope = (root instanceof Element && root.shadowRoot != null) ? root.shadowRoot : root;  # noqa
+    const scope = (
+        root instanceof Element && root.shadowRoot != null
+    ) ? root.shadowRoot : root;
     acc.push(...scope.querySelectorAll(selector));
     for (const el of scope.querySelectorAll("*")) {
         if (el.shadowRoot != null) { deep_query_all(el, selector, acc); }
