@@ -857,3 +857,15 @@ def test_make_waveforms_export():
             buttons = header_col.children[1].children
             assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
             assert any(fig.id in cls for cls in fig.css_classes)
+
+
+def test_make_camera_export():
+    for runid in list(test_dict.keys()):
+        categorized = categorize_source_data(test_dict[runid])
+        result = make_camera_displays(
+            camera_displays_data=categorized["camera_displays"], runid=runid
+        )
+        for _, (fig, header_col) in result.items():
+            buttons = header_col.children[1].children
+            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
+            assert any(fig.id in cls for cls in fig.css_classes)

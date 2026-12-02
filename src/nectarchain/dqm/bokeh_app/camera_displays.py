@@ -24,11 +24,10 @@ from bokeh.plotting import figure
 # ctapipe imports
 from ctapipe.coordinates import EngineeringCameraFrame
 from ctapipe.instrument import CameraGeometry
-
-# ctapipe imports
 from ctapipe.visualization.bokeh import CameraDisplay
 from ctapipe_io_nectarcam import constants
 
+from nectarchain.dqm.bokeh_app.export_utils import make_export_row
 from nectarchain.dqm.bokeh_app.logging_config import setup_logger
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -70,6 +69,7 @@ def make_camera_displays(camera_displays_data, runid, waveforms_data=None):
             logger.info(f"Run id {runid}, preparing plot for {parentkey}, {childkey}")
             camera_display, range_slider, header = make_camera_display(
                 camera_displays_data,
+                runid=runid,
                 parent_key=parentkey,
                 child_key=childkey,
                 waveforms_data=waveforms_data,
@@ -691,7 +691,7 @@ class CameraDisplayNectarCAM(CameraDisplay):
 # TODO: some more explanation about the parent and child keys
 # may help the user, if needed
 def make_camera_display(
-    camera_displays_data, parent_key, child_key, waveforms_data=None
+    camera_displays_data, runid, parent_key, child_key, waveforms_data=None
 ):
     """Make camera display plot to fill the nested dict
        created by `make_camera_displays`
@@ -704,6 +704,9 @@ def make_camera_display(
         Dictionary containing camera display data extracted from source.
         Each value is a dict with child keys containing 2D image arrays.
         This should also include BADPIX data which is needed for masking.
+    runid : str
+        Identifier for dictionary extracted from the database,
+        containing the NectarCAM run number. Example: 'NectarCAMQM_Run6310'.
     parent_key : str
         Parent key to extract quantity from the dict
     child_key : str
@@ -870,7 +873,12 @@ def make_camera_display(
 
     display = compile_hover_tool(display=display, camgeom=geom)
 
-    return display, range_slider, header
+    source = ColumnDataSource(data={"pix_id": np.arange(len(image)), parent_key: image})
+    export_row = make_export_row(
+        fig, source, base_filename=f"{runid}_{parent_key}_{child_key}"
+    )
+
+    return display, range_slider, column(header, export_row)
 
 
 def set_bad_pixels_cap_value(image):
