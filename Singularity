@@ -44,6 +44,9 @@ From: condaforge/miniforge3
     apt-get -y -o Acquire::AllowInsecureRepositories=true -o Acquire::AllowDowngradeToInsecureRepositories=true update
     apt-get -y -o APT::Get::AllowUnauthenticated=true install ca-policy-egi-core || apt-get -y install -f
 
+    eval "$(conda shell hook --shell )"
+    eval "$(mamba shell hook --shell )"
+
     # Install nectarchain
     mamba env create --quiet -y --file /opt/cta/nectarchain/environment.yml --prefix /opt/conda/envs/nectarchain
     mamba activate nectarchain
