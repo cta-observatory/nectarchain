@@ -7,9 +7,17 @@ import numpy as np
 
 # bokeh imports
 from bokeh.layouts import column
-from bokeh.models import DatetimeTickFormatter, Div, TabPanel
+from bokeh.models import (
+    BooleanFilter,
+    CDSView,
+    ColumnDataSource,
+    DatetimeTickFormatter,
+    Div,
+    TabPanel,
+)
 from bokeh.plotting import figure
 
+from nectarchain.dqm.bokeh_app.export_utils import make_export_row
 from nectarchain.dqm.bokeh_app.logging_config import setup_logger
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -55,6 +63,15 @@ def make_trigger_timestamps_vs_ids(trigger_events_data, runid=None):
         evts_diff_timestamps = np.array([0] + np.diff(evts_timestamps).tolist())
         negative_diff = evts_diff_timestamps < 0
 
+        # Single source shared by both scatter glyphs and the CSV export
+        source = ColumnDataSource(
+            data=dict(
+                event_id=evts_ids,
+                timestamp_ms=evts_timestamps * 1000,  # convert to ms
+                timestamp_diff_ms=evts_diff_timestamps * 1000,
+                negative_diff=negative_diff,
+            )
+        )
         fig = figure(
             x_range=(np.min(evts_ids), np.max(evts_ids)),
             y_range=(
@@ -62,6 +79,25 @@ def make_trigger_timestamps_vs_ids(trigger_events_data, runid=None):
                 np.max(evts_timestamps * 1000),
             ),
             # Convert to ms
+        )
+        fig.scatter(
+            x="event_id",
+            y="timestamp_ms",
+            source=source,
+            size=2,
+            alpha=0.6,
+            color="blue",
+        )
+        fig.scatter(
+            x="event_id",
+            y="timestamp_ms",
+            source=source,
+            view=CDSView(filter=BooleanFilter(negative_diff.tolist())),
+            size=4,
+            alpha=0.6,
+            color="red",
+            legend_label="# of negative Timestamp[i+1] - Timestamp[i]: "
+            + f"{int(negative_diff.sum())}",
         )
         fig.yaxis.formatter = DatetimeTickFormatter(
             seconds="%H:%M:%S",
@@ -71,18 +107,6 @@ def make_trigger_timestamps_vs_ids(trigger_events_data, runid=None):
             days="%H:%M:%S",
             months="%H:%M:%S",
             years="%H:%M:%S",
-        )
-        fig.scatter(
-            x=evts_ids, y=evts_timestamps * 1000, size=2, alpha=0.6, color="blue"
-        )
-        fig.scatter(
-            x=evts_ids[negative_diff],
-            y=evts_timestamps[negative_diff] * 1000,
-            size=4,
-            alpha=0.6,
-            color="red",
-            legend_label="# of negative Timestamp[i+1] - Timestamp[i]: "
-            + f"{len(evts_timestamps[negative_diff])}",
         )
         fig.legend.location = "top_left"
         fig.xaxis.axis_label = "Event ID"
@@ -121,7 +145,13 @@ def make_trigger_timestamps_vs_ids(trigger_events_data, runid=None):
         fig.xaxis.axis_label_text_font_style = "normal"
         fig.yaxis.axis_label_text_font_style = "normal"
 
-        trig_timestamps[parentkey] = [fig, header]
+        export_row = make_export_row(
+            fig,
+            data_sources={"trigger_timestamps": source},
+            base_filename=f"{runid}_{parentkey}",
+        )
+
+        trig_timestamps[parentkey] = [fig, column(header, export_row)]
 
     logger.info(f"Successfully created trigger timestamps plots for run {runid}")
 

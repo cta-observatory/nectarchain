@@ -8,9 +8,10 @@ import numpy as np
 
 # bokeh imports
 from bokeh.layouts import column
-from bokeh.models import DatetimeTickFormatter, Div, TabPanel
+from bokeh.models import ColumnDataSource, DatetimeTickFormatter, Div, TabPanel
 from bokeh.plotting import figure
 
+from nectarchain.dqm.bokeh_app.export_utils import make_export_row
 from nectarchain.dqm.bokeh_app.logging_config import setup_logger
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -47,13 +48,18 @@ def make_timelines(timelines_data, runid=None):
 
     timelines = collections.defaultdict(dict)
     for parentkey, parent_data in timelines_data.items():
-        # parent_data is the dict for this parentkey
+        export_row = None
+        source = None
         for childkey, child_data in parent_data.items():
             if "CAMERA-TEMPERATURE-TREND" not in childkey:
                 logger.info(
                     f"Run id {runid}, " f"preparing plot for {parentkey}, {childkey}"
                 )
                 evts = np.arange(len(child_data))
+                # Single source shared by both scatter glyphs and the CSV export
+                source = ColumnDataSource(
+                    data={"event_id": evts, childkey: np.asarray(child_data)}
+                )
                 fig = figure(
                     x_range=(0, np.max(evts) + 50),
                     y_range=(0, 1),
@@ -61,8 +67,9 @@ def make_timelines(timelines_data, runid=None):
                     # y-range values are between 0 and 1 because
                 )
                 fig.line(
-                    x=evts,
-                    y=child_data,
+                    x="event_id",
+                    y=childkey,
+                    source=source,
                     line_width=3,
                 )
                 fig.xaxis.axis_label = "Event number"
@@ -142,6 +149,17 @@ def make_timelines(timelines_data, runid=None):
                     )
                 fig.xaxis.axis_label = "Timestamps [UTC]"
 
+                temp_export_source = ColumnDataSource(
+                    data={
+                        "drawer_id": np.asarray(drawer_ids),
+                        "timestamp_ms": np.asarray(drawer_ts) * 1000,
+                        "temperature": np.asarray(temp_trends),
+                    }
+                )
+                export_row = make_export_row(
+                    fig, temp_export_source, base_filename=f"{runid}_{parentkey}"
+                )
+
             except Exception as e:
                 logger.warning(
                     f"Caught {type(e).__name__}, creating empty figure. Details: {e}"
@@ -151,7 +169,15 @@ def make_timelines(timelines_data, runid=None):
                     x_range=(0, 1),
                     y_range=(0, 1),
                 )
+                export_row = make_export_row(
+                    fig, data_sources={}, base_filename=f"{runid}_{parentkey}"
+                )
                 pass
+
+        elif source is not None:
+            export_row = make_export_row(
+                fig, source, base_filename=f"{runid}_{parentkey}_{childkey}"
+            )
 
         try:
             fig.yaxis.axis_label = y_axis_labels[parentkey]
@@ -187,7 +213,9 @@ def make_timelines(timelines_data, runid=None):
         fig.xaxis.axis_label_text_font_style = "normal"
         fig.yaxis.axis_label_text_font_style = "normal"
 
-        timelines[parentkey][childkey] = [fig, header]
+        header_widget = column(header, export_row) if export_row is not None else header
+
+        timelines[parentkey][childkey] = [fig, header_widget]
 
     logger.info(f"Successfully created timeline plots for run {runid}")
 
