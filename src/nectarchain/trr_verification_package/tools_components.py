@@ -334,13 +334,9 @@ class TimingResolutionTestTool(EventsLoopNectarCAMCalibrationTool):
         tom_no_fit = np.array(tom_no_fit_all[good_evts]).reshape(
             len(good_evts), npixels
         )
-        # log.info(tom_no_fit)
-        # log.info(tom_no_fit)
 
-        # rms_mu = np.zeros(output[0].npixels)
         rms_no_fit = np.zeros(npixels)
 
-        # rms_mu_err = np.zeros(output[0].npixels)
         rms_no_fit_err = np.zeros(npixels)
 
         # bootstrapping method
@@ -353,7 +349,6 @@ class TimingResolutionTestTool(EventsLoopNectarCAMCalibrationTool):
                 boot_rms = []
 
                 sample = tom_pos[tom_pos < 32]
-                # log.info(sample)
                 bins = np.linspace(20, 32, 50)
                 hist_values, bin_edges = np.histogram(sample, bins=bins)
 
@@ -361,14 +356,11 @@ class TimingResolutionTestTool(EventsLoopNectarCAMCalibrationTool):
                 bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
 
                 if bootstrap:
-                    # log.info(len(sample))
                     if len(sample) != 0:
                         for _ in range(1000):
                             bootsample = np.random.choice(
                                 sample, size=int(3 / 4 * (len(sample))), replace=True
                             )
-                            #             log.info(len(bootsample), bootsample.mean(),
-                            # bootsample.std())
                             boot_rms.append(bootsample.std())
                             # simulated mean of rms
                         bootrms_mean = np.mean(boot_rms)
@@ -377,33 +369,27 @@ class TimingResolutionTestTool(EventsLoopNectarCAMCalibrationTool):
                     else:
                         bootrms_std = 0
                         bootrms_mean = 0
-                    # log.info(bootrms_std)
                     err[pix] = bootrms_std
                     rms[pix] = bootrms_mean
 
                 else:
                     try:
                         weighted_mean = np.average(bin_centers, weights=hist_values)
-                        # log.info("Weighted Mean:", weighted_mean)
 
                         # Compute weighted variance
                         weighted_variance = np.average(
                             (bin_centers - weighted_mean) ** 2, weights=hist_values
                         )
-                        # log.info("Weighted Variance:", weighted_variance)
 
                         # Compute RMS value (Standard deviation)
                         rms[pix] = np.sqrt(weighted_variance)
-                        # log.info("RMS:", rms[pix])
 
                         # Compute the total number of data points (sum of histogram
                         # values, i.e. N)
                         N = np.sum(hist_values)
-                        # log.info("Total number of events (N):", N)
 
                         # Error on the standard deviation
                         err[pix] = rms[pix] / np.sqrt(2 * N)
-                        # log.info("Error on RMS:", err[pix])
                     except Exception:
                         # no data
                         rms[pix] = np.nan
@@ -699,25 +685,20 @@ class TriggerTimingTestTool(EventsLoopNectarCAMCalibrationTool):
         # Compute bin centers
         bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
         weighted_mean = np.average(bin_centers, weights=hist_values)
-        # log.info("Weighted Mean:", weighted_mean)
 
         # Compute weighted variance
         weighted_variance = np.average(
             (bin_centers - weighted_mean) ** 2, weights=hist_values
         )
-        # log.info("Weighted Variance:", weighted_variance)
 
         # Compute RMS value (Standard deviation)
         rms = np.sqrt(weighted_variance)
-        # log.info("RMS:", rms[pix])
 
         # Compute the total number of data points (sum of histogram values, i.e. N)
         N = np.sum(hist_values)
-        # log.info("Total number of events (N):", N)
 
         # Error on the standard deviation
         err = rms / np.sqrt(2 * N)
-        # log.info("Error on RMS:", err[pix])
 
         # charge per run
         charge_per_run = np.mean(charge_per_event)
