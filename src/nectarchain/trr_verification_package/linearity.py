@@ -7,6 +7,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from ctapipe.core import run_tool
@@ -29,6 +30,15 @@ logging.basicConfig(
     handlers=[logging.getLogger("__main__").handlers],
 )
 log = logging.getLogger(__name__)
+
+try:
+    plt.style.use(
+        os.path.join(
+            os.path.abspath(os.path.dirname(__file__)), "../utils/plot_style.mpltstyle"
+        )
+    )
+except FileNotFoundError as e:
+    raise e
 
 
 def get_args():
@@ -138,6 +148,7 @@ def main():
     7. Saves the charge resolution plot to the specified output directory, and\
         optionally saves a temporary plot file for a GUI.
     """
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 
@@ -178,6 +189,7 @@ def run_linearity(
     output_dir="./",
     temp_output_args=None,
 ):
+    matplotlib.use("Agg")
     temp_output = os.path.abspath(temp_output_args) if temp_output_args else None
 
     charge = np.zeros((len(runlist), 2))
