@@ -4,7 +4,6 @@ channels:
   - conda-forge
 dependencies:
   - python=3.11
-  - astropy!=7.1
   - ctapipe=0.24
   - ctapipe-io-nectarcam>0.1
   - jinja2
