@@ -169,12 +169,17 @@ class DQMSummary:
         # sometimes content can be a dict, as from trigger_statistics
         elif isinstance(content, dict):
             try:
-                data[name] = content
-            except Exception as e:
-                log.warning(f"{name}: Caught {type(e).__name__}. Details: {e}")
                 data = Table(content)
-
-            hdu = fits.BinTableHDU(data)
+                hdu = fits.BinTableHDU(data, name=name)
+            except Exception as e:
+                log.warning(
+                    f"Caught {type(e).__name__} when creating Table from dict. "
+                    f"Details: {e}"
+                )
+                # Fallback: create a Table with
+                # the string representation of the dict
+                data = Table({name: [str(content)]})
+                hdu = fits.BinTableHDU(data, name=name)
 
         # Handle astropy Table objects directly
         elif isinstance(content, Table):
@@ -205,7 +210,7 @@ class DQMSummary:
                 try:
                     hdu = self._create_hdu(name, content)
                     hdulist.append(hdu)
-                except TypeError as e:
+                except Exception as e:
                     log.warning(
                         f"Caught {type(e).__name__}, skipping {name}. Details: {e}"
                     )
