@@ -18,7 +18,7 @@ import tables
 
 # from astropy import units as u
 from ctapipe.core import run_tool
-from ctapipe_io_nectarcam.constants import N_PIXELS, PIXEL_INDEX
+from ctapipe_io_nectarcam.constants import N_PIXELS  # PIXEL_INDEX
 from dateutil.parser import ParserError, parse
 
 from nectarchain.makers.calibration import (
@@ -27,10 +27,10 @@ from nectarchain.makers.calibration import (
 )
 
 # from nectarchain.makers.extractor.utils import CtapipeExtractor
-from nectarchain.trr_test_suite.tools_components import (
+from nectarchain.trr_verification_package.tools_components import (
     TempLongRunTestTool,
 )
-from nectarchain.trr_test_suite.utils import (  # pe2photons,; trasmission_390ns,
+from nectarchain.trr_verification_package.utils import (
     get_bad_pixels_list,
     photons2pe,
     source_ids_deadtime,
@@ -47,11 +47,14 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-plt.style.use(
-    os.path.join(
-        os.path.abspath(os.path.dirname(__file__)), "../utils/plot_style.mpltstyle"
+try:
+    plt.style.use(
+        os.path.join(
+            os.path.abspath(os.path.dirname(__file__)), "../utils/plot_style.mpltstyle"
+        )
     )
-)
+except FileNotFoundError as e:
+    raise e
 #########################################################
 
 
@@ -64,6 +67,7 @@ def run_ped_tool(
     output_dir,
     bad_pix,
     lenpix,
+    N_PIXELS,
 ):
     """This function serves almost the same purpose as the pedestal script,
     except here, the pedestal is averaged over the entire camera.
@@ -116,9 +120,9 @@ def run_ped_tool(
     pedestals_std = np.zeros(
         [len(ped_file.root.__members__) - 1, N_PIXELS]
     )  # ne fonctionne pas pour une slice
-    pedestals_w = np.zeros([len(ped_file.root.__members__) - 1, N_PIXELS])
-    var_ped = np.zeros([len(ped_file.root.__members__) - 1, N_PIXELS])
-    events = np.zeros([len(ped_file.root.__members__) - 1, N_PIXELS])
+    pedestals_w = np.full((len(ped_file.root.__members__) - 1, N_PIXELS), np.nan)
+    var_ped = np.full((len(ped_file.root.__members__) - 1, N_PIXELS), np.nan)
+    events = np.full((len(ped_file.root.__members__) - 1, N_PIXELS), np.nan)
     print(f"{pedestals=}")
     # essayer np.array([]) et append pour une et plusieurs slices
     tmin = np.array([])
@@ -147,22 +151,10 @@ def run_ped_tool(
             pedestals_w[i] = ped_w
             pedestals_std[i] = np.mean(wf_std, axis=1) / np.sqrt(events_slice)
             events[i] = events_slice
-            # print(f"{events=}")
             tmin = np.append(tmin, t_min)
             tmax = np.append(tmax, t_max)
             i += 1
-            # print(f"the tmin is {t_min}, the table contains {tmin}")
 
-            # print( f"the tmax is {t_max}, the table contains {tmax}")
-
-    # print(f"the pedestals are {np.shape(pedestals)}, {pedestals}")
-    # print(f"the pedestal_width is {np.shape(pedestals_w)}, {pedestals_w}")
-    # print(f"tmin is now{tmin}, and tmax is now {tmax}")
-    # print(
-    # f"shape of minimum time array is:
-    # {np.shape(tmin)},
-    # and the values are {tmin}"
-    # )
     tmin = np.unique(tmin)
     tmax = np.unique(tmax)
     tmean = (tmin + tmax) / 2
@@ -175,11 +167,12 @@ def run_ped_tool(
     print(np.shape(ped_pix))
     print(ped_pix)
     print(np.shape(ped_pix))
-    var_ped[:, bad_pix] = np.nan
-    ped_pix[:, bad_pix] = np.nan
-    ped_pix_std[:, bad_pix] = np.nan
-    print(f"{ped_pix_std=}")
-    pedestals_w[:, bad_pix] = np.nan
+    if bad_pix is not None:
+        var_ped[:, bad_pix] = np.nan
+        ped_pix[:, bad_pix] = np.nan
+        ped_pix_std[:, bad_pix] = np.nan
+        print(f"{ped_pix_std=}")
+        pedestals_w[:, bad_pix] = np.nan
 
     ped_cam = np.nanmean(ped_pix, axis=1)
     ped_cam = np.array([x for _, x in sorted(zip(tmean, ped_cam))])
@@ -259,13 +252,13 @@ def run_long_run_test_tool(
 
     window_shift = 4
     window_width = 16
-    max_events = 5000
+    max_events = 100000
     method = "LocalPeakWindowSum"
     print(f"PROCESSING RUN {run_number}")
     gain_run = spe_run
     gain_file_name = (
         os.environ["NECTARCAMDATA"]
-        + "/tests/"
+        + "/SPEfit/"
         + (
             "FlatFieldSPENominalStdNectarCAM_run{}_maxevents{}_"
             "{}_window_shift_{}_window_width_{}.h5".format(
@@ -418,7 +411,7 @@ def get_args():
 
     parser.add_argument(
         "-me",
-        "--max_evnts",
+        "--max_evts",
         default=None,
         help="maximum events",
         type=int,
@@ -460,7 +453,7 @@ def get_args():
         help="Threshold below which to select good events,"
         "in units of mean camera charge",
         required=False,
-        default=10000,
+        default=15000,
     )
     """parser.add_argument(
         "-temp",
@@ -493,7 +486,7 @@ def main():
     args = parser.parse_args()
     run_number = args.runlist
     spe_run = args.spe_run
-    nevents = args.max_evnts
+    nevents = args.max_evts
     events_per_slice = args.evnts_per_slice
     camera = args.camera
     telid = args.telid
@@ -514,11 +507,23 @@ def main():
     #  for the GUI to work properly
     sys.argv = sys.argv[:1]
 
-    pixel_ids = PIXEL_INDEX
+    # pixel_ids = PIXEL_INDEX
 
-    print(pixel_ids)
+    """COMMENT FAIRE QUAND IL N Y A PAS TOUTE LA CAMERA"""
+    """if run_number == 5954:
+        N_PIXELS=1519
+    else:
+        N_PIXELS=1855
+    print(pixel_ids)"""
+
     bad_pix = get_bad_pixels_list()
+
     lenpix = N_PIXELS - len(bad_pix)
+    if telid == 2:
+        lenpix = N_PIXELS
+        bad_pix = None
+    print(f"{N_PIXELS=}")
+    print(f"{bad_pix}")
 
     # $NECTARCHAIN_FIGURES/trr_camera_X/script_name/figure.png
     # where script_name can be linearity
@@ -534,6 +539,7 @@ def main():
         output_dir=output_dir,
         bad_pix=bad_pix,
         lenpix=lenpix,
+        N_PIXELS=N_PIXELS,
     )
 
     (
@@ -686,7 +692,7 @@ def main():
     for i, (t, y, y_err) in enumerate(curves):
         t = np.asarray(t).ravel()  # Force 1D array and flatten
         y = np.asarray(y).ravel()  # Force 1D array and flatten
-
+        plt.figure()
         if y_err is not None:
             y_err = np.asarray(y_err).ravel()  # Force 1D array and flatten
             if len(t) != len(y) or len(t) != len(y_err):
@@ -780,7 +786,7 @@ def main():
     # if i % 10 == 0 else "" for i, temp in enumerate(temp)]
     # ax2.set_xticklabels(displayed_labels)  # Set the labels to your temperature values
     ax2.set_xlabel(" FPM Temperature (°C)")
-    plt.savefig(os.path.join(output_dir, "pix_tim_uncertainty.png"))
+    plt.savefig(os.path.join(output_dir, f"pix_tim_uncertainty{run_number}.png"))
     plt.close()
 
     #####################################################
@@ -858,8 +864,8 @@ def main():
 
     # Save as an HDF5 table
     h5_path = (
-        f"{os.environ.get('NECTARCAMDATA', '/tmp')}",
-        f"/tests/TempLongRunTestTool_run{run_number}_maxevents{nevents}.h5",
+        f"{os.environ.get('NECTARCAMDATA', '/tmp')}"
+        f"/tests/TempLongRunTestTool_run{run_number}_maxevents{nevents}.h5"
     )
     df.to_hdf(h5_path, key="plot_data", mode="a", format="table")
 
