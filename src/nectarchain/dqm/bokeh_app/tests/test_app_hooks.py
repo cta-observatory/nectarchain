@@ -863,6 +863,7 @@ def test_make_camera_displays_with_badpix_and_pingpong():
     # Test BADPIX display
     display_badpix, slider_badpix, header_badpix = make_camera_display(
         badpix_data,
+        runid="test_run",
         parent_key="CAMERA-BADPIX-PHY-OVEREVENTS-HIGH-GAIN",
         child_key="CAMERA-BadPix-PHY-OverEVENTS-HIGH-GAIN",
     )
@@ -884,6 +885,7 @@ def test_make_camera_displays_with_badpix_and_pingpong():
 
     display_pingpong, slider_pingpong, header_pingpong = make_camera_display(
         pingpong_data,
+        runid="test_run",
         parent_key="CAMERA-PING-PONG-CHANGES-HIGH-GAIN",
         child_key="CAMERA-PingPong-Changes-High-Gain",
     )
@@ -1064,6 +1066,7 @@ def test_make_camera_display_with_keyerror_on_image():
     with patch("nectarchain.dqm.bokeh_app.camera_displays.logger"):
         display, _, _ = make_camera_display(
             wrong_size_data,
+            runid="test_run",
             parent_key="TEST-KEY",
             child_key="TEST-SUBKEY",
         )
@@ -1087,6 +1090,7 @@ def test_make_camera_display_missing_colorbar_label():
     with patch("nectarchain.dqm.bokeh_app.camera_displays.logger"):
         display, _, header = make_camera_display(
             test_data,
+            runid="test_run",
             parent_key="UNKNOWN-KEY-NOT-IN-LABELS",
             child_key="UNKNOWN-SUBKEY",
         )
@@ -1150,6 +1154,7 @@ def test_make_camera_display_with_pingpong():
 
     display, slider, header = make_camera_display(
         test_data,
+        runid="test_run",
         parent_key="CAMERA-PING-PONG-CHANGES-HIGH-GAIN",
         child_key="CAMERA-PingPong-Changes-High-Gain",
     )
@@ -1173,6 +1178,7 @@ def test_make_camera_display_low_gain():
 
     display, slider, header = make_camera_display(
         test_data,
+        runid="test_run",
         parent_key="TEST-LOW-GAIN-KEY",
         child_key="TEST-LOW-GAIN-SUBKEY",
     )
