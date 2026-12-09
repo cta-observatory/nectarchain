@@ -19,6 +19,7 @@ From: condaforge/miniforge3
 
 # From https://github.com/hpcng/singularity/issues/5075#issuecomment-594391772
 %environment
+    export MAMBA_ROOT_PREFIX=/opt/conda
     action="${0##*/}"
     if [ "$action" = "shell" ]; then
         if [ "${SINGULARITY_SHELL:-}" = "/bin/bash" ]; then
@@ -44,9 +45,12 @@ From: condaforge/miniforge3
     apt-get -y -o Acquire::AllowInsecureRepositories=true -o Acquire::AllowDowngradeToInsecureRepositories=true update
     apt-get -y -o APT::Get::AllowUnauthenticated=true install ca-policy-egi-core || apt-get -y install -f
 
-    . /opt/conda/etc/profile.d/conda.sh
-    . /opt/conda/etc/profile.d/mamba.sh
-    mamba update --quiet --name base conda mamba
+    # %post runs under /bin/sh (dash), so use the POSIX (dash-safe) shell hook,
+    # and explicitly ground mamba to /opt/conda (the base image's conda/mamba
+    # should already be current; a self-update here is not needed).
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    eval "$(mamba shell hook --shell posix)"
+    mamba activate
 
     # Install nectarchain
     mamba env create --quiet -y --file /opt/cta/nectarchain/environment.yml --prefix /opt/conda/envs/nectarchain

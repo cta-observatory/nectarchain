@@ -8,7 +8,6 @@ from bokeh.plotting import curdoc
 # ctapipe imports
 from ctapipe.coordinates import EngineeringCameraFrame
 from ctapipe.instrument import CameraGeometry
-from mongodb_explorer import MongoExplorer
 
 from nectarchain.dqm.bokeh_app.camera_displays import (
     make_camera_displays,
@@ -24,6 +23,7 @@ from nectarchain.dqm.bokeh_app.data_retrieval import (
 # import categorize_source_data
 from nectarchain.dqm.bokeh_app.extract_data import categorize_source_data
 from nectarchain.dqm.bokeh_app.logging_config import setup_logger
+from nectarchain.dqm.bokeh_app.mongodb_explorer import MongoExplorer
 from nectarchain.dqm.bokeh_app.timelines import make_timelines, update_timelines
 from nectarchain.dqm.bokeh_app.trigger_timestamps import (
     make_trigger_timestamps_vs_ids,
