@@ -17,6 +17,7 @@ from bokeh.models import (
     Label,
     Node,
     RangeSlider,
+    SaveTool,
     TabPanel,
 )
 from bokeh.plotting import figure
@@ -278,6 +279,13 @@ def make_pixel_vals_histo(camera_displays_data, parent_key, child_key):
     histo_values.xaxis.axis_label_text_font_style = "normal"
     histo_values.yaxis.axis_label_text_font_style = "normal"
 
+    for tool in histo_values.tools:
+        if isinstance(tool, SaveTool):
+            tool.filename = f"pixelvals_distr_{parent_key}.png"
+            # TODO: see if there is a way of adding
+            # the run number in the filename
+            break
+
     return histo_values
 
 
@@ -405,6 +413,13 @@ def make_pixel_val_vs_id(camera_displays_data, parent_key, child_key):
     scatter_value_vs_id = compile_hover_tool_val_vs_id_or_sample(
         figure=scatter_value_vs_id, pixel_data=pixel_data
     )
+
+    for tool in scatter_value_vs_id.tools:
+        if isinstance(tool, SaveTool):
+            tool.filename = f"pixelvals_vsid_{parent_key}.png"
+            # TODO: see if there is a way of adding
+            # the run number in the filename
+            break
 
     return scatter_value_vs_id
 
@@ -637,17 +652,27 @@ class CameraDisplayNectarCAM(CameraDisplay):
                             height=400,
                         )
 
+                        source = ColumnDataSource(
+                            data={
+                                "samples": samples,
+                                "avgwf": avg_waveform,
+                                f"pix{pix_id}wf": pixel_waveform,
+                            }
+                        )
+
                         # Plot average waveform
                         waveform_plot.line(
-                            x=samples,
-                            y=avg_waveform,
+                            source=source,
+                            x="samples",
+                            y="avgwf",
                             line_width=3,
                             color=colors[0],
                             legend_label="Average",
                         )
                         waveform_plot.line(
-                            x=samples,
-                            y=pixel_waveform,
+                            source=source,
+                            x="samples",
+                            y=f"pix{pix_id}wf",
                             line_width=2,
                             color=colors[1],
                             legend_label=f"Pixel {pix_id}",
@@ -671,12 +696,28 @@ class CameraDisplayNectarCAM(CameraDisplay):
 
                         waveform_plot.outline_line_color = "navy"
 
+                        export_row = make_export_row(
+                            waveform_plot,
+                            source,
+                            base_filename=f"avgwf_and_pix{pix_id}wf_{parentkey}",
+                        )
+
+                        for tool in waveform_plot.tools:
+                            if isinstance(tool, SaveTool):
+                                tool.filename = (
+                                    f"avgwf_and_pix{pix_id}wf_{parentkey}.png"
+                                )
+                                # TODO: see if we can add runid here somehow
+                                break
+
                         logger.info(
                             f"Added {parentkey} and {childkey} "
                             + f"for {pix_id=}, to the display"
                         )
 
-                        selected_waveform_plots.append(waveform_plot)
+                        selected_waveform_plots.append(
+                            column(export_row, waveform_plot)
+                        )
 
                 self.selected_pixel_waveform.children = selected_waveform_plots
 
@@ -875,8 +916,13 @@ def make_camera_display(
 
     source = ColumnDataSource(data={"pix_id": np.arange(len(image)), parent_key: image})
     export_row = make_export_row(
-        fig, source, base_filename=f"{runid}_{parent_key}_{child_key}"
+        fig, source, base_filename=f"timeline_{runid}_{parent_key}"
     )
+
+    for tool in fig.tools:
+        if isinstance(tool, SaveTool):
+            tool.filename = f"cameradispl_{runid}_{parent_key}.png"
+            break
 
     return display, range_slider, column(header, export_row)
 

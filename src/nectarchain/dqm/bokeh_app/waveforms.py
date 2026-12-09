@@ -7,7 +7,7 @@ import numpy as np
 
 # bokeh imports
 from bokeh.layouts import column
-from bokeh.models import ColumnDataSource, Div, TabPanel
+from bokeh.models import ColumnDataSource, Div, SaveTool, TabPanel
 from bokeh.plotting import figure
 
 from nectarchain.dqm.bokeh_app.export_utils import make_export_row
@@ -203,8 +203,13 @@ def make_waveforms(waveforms_data, runid=None):
 
             source = ColumnDataSource(data=data)
             export_row = make_export_row(
-                fig, source, base_filename=f"{runid}_{parentkey}_{childkey}"
+                fig, source, base_filename=f"avgwf_and_2sigma_{runid}_{parentkey}"
             )
+
+            for tool in fig.tools:
+                if isinstance(tool, SaveTool):
+                    tool.filename = f"avgwf_and_2sigma_{runid}_{parentkey}.png"
+                    break
 
             waveforms[parentkey][childkey] = [fig, column(header, export_row)]
 

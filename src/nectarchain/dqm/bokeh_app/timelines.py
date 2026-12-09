@@ -8,7 +8,13 @@ import numpy as np
 
 # bokeh imports
 from bokeh.layouts import column
-from bokeh.models import ColumnDataSource, DatetimeTickFormatter, Div, TabPanel
+from bokeh.models import (
+    ColumnDataSource,
+    DatetimeTickFormatter,
+    Div,
+    SaveTool,
+    TabPanel,
+)
 from bokeh.plotting import figure
 
 from nectarchain.dqm.bokeh_app.export_utils import make_export_row
@@ -157,7 +163,9 @@ def make_timelines(timelines_data, runid=None):
                     }
                 )
                 export_row = make_export_row(
-                    fig, temp_export_source, base_filename=f"{runid}_{parentkey}"
+                    fig,
+                    temp_export_source,
+                    base_filename=f"timeline_{runid}_{parentkey}",
                 )
 
             except Exception as e:
@@ -170,13 +178,13 @@ def make_timelines(timelines_data, runid=None):
                     y_range=(0, 1),
                 )
                 export_row = make_export_row(
-                    fig, data_sources={}, base_filename=f"{runid}_{parentkey}"
+                    fig, data_sources={}, base_filename=f"timeline_{runid}_{parentkey}"
                 )
                 pass
 
         elif source is not None:
             export_row = make_export_row(
-                fig, source, base_filename=f"{runid}_{parentkey}_{childkey}"
+                fig, source, base_filename=f"timeline_{runid}_{parentkey}"
             )
 
         try:
@@ -214,6 +222,11 @@ def make_timelines(timelines_data, runid=None):
         fig.yaxis.axis_label_text_font_style = "normal"
 
         header_widget = column(header, export_row) if export_row is not None else header
+
+        for tool in fig.tools:
+            if isinstance(tool, SaveTool):
+                tool.filename = f"timeline_{runid}_{parentkey}.png"
+                break
 
         timelines[parentkey][childkey] = [fig, header_widget]
 

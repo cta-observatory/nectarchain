@@ -13,6 +13,7 @@ from bokeh.models import (
     ColumnDataSource,
     DatetimeTickFormatter,
     Div,
+    SaveTool,
     TabPanel,
 )
 from bokeh.plotting import figure
@@ -150,6 +151,11 @@ def make_trigger_timestamps_vs_ids(trigger_events_data, runid=None):
             data_sources={"trigger_timestamps": source},
             base_filename=f"{runid}_{parentkey}",
         )
+
+        for tool in fig.tools:
+            if isinstance(tool, SaveTool):
+                tool.filename = f"trigtimestamps_{runid}_{parentkey}.png"
+                break
 
         trig_timestamps[parentkey] = [fig, column(header, export_row)]
 

@@ -5,36 +5,6 @@ from bokeh.models import Button, ColumnDataSource, CustomJS
 
 EXPORT_CSS_PREFIX = "nectarchain-export-"
 
-PNG_EXPORT_JS = r"""
-function deep_query_all(root, selector, acc = []) {
-    const scope = (
-        root instanceof Element && root.shadowRoot != null
-    ) ? root.shadowRoot : root;
-    acc.push(...scope.querySelectorAll(selector));
-    for (const el of scope.querySelectorAll("*")) {
-        if (el.shadowRoot != null) { deep_query_all(el, selector, acc); }
-    }
-    return acc;
-}
-const plots = deep_query_all(document, "." + css_class);
-if (plots.length == 0) { return; }
-const layers = deep_query_all(plots[0], "canvas.bk-layer");
-if (layers.length == 0) { return; }
-const out = document.createElement("canvas");
-out.width = layers[0].width;
-out.height = layers[0].height;
-const ctx = out.getContext("2d");
-for (const layer of layers) { ctx.drawImage(layer, 0, 0); }
-out.toBlob((blob) => {
-    if (blob == null) { return; }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    link.dispatchEvent(new MouseEvent("click"));
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}, "image/png");
-"""
-
 CSV_EXPORT_JS = r"""
 function download_csv(source, name) {
     const data = source.data;
@@ -66,7 +36,7 @@ def _safe_filename(name):
 
 
 def make_export_row(fig, data_sources, base_filename):
-    """Build a row with 'Export PNG' and 'Export CSV' buttons for a figure.
+    """Build a row with 'Export CSV' button for a figure.
 
     Parameters
     ----------
@@ -83,7 +53,7 @@ def make_export_row(fig, data_sources, base_filename):
     Returns
     -------
     bokeh.layouts.row
-        Row containing the two export buttons.
+        The export button.
     """
 
     if isinstance(data_sources, ColumnDataSource):
@@ -94,16 +64,6 @@ def make_export_row(fig, data_sources, base_filename):
 
     fig.css_classes = [*fig.css_classes, EXPORT_CSS_PREFIX + fig.id]
 
-    png_button = Button(label="Export PNG", button_type="primary")
-    png_button.js_on_click(
-        CustomJS(
-            args=dict(
-                css_class=EXPORT_CSS_PREFIX + fig.id, filename=base_filename + ".png"
-            ),
-            code=PNG_EXPORT_JS,
-        )
-    )
-
     csv_button = Button(label="Export CSV", button_type="primary")
     csv_button.js_on_click(
         CustomJS(
@@ -112,4 +72,4 @@ def make_export_row(fig, data_sources, base_filename):
         )
     )
 
-    return row(png_button, csv_button)
+    return row(csv_button)

@@ -758,12 +758,18 @@ def test_camera_display_pixel_picker_callback_with_waveforms():
         # Check the selected_pixel_waveform children were populated
         assert len(display.selected_pixel_waveform.children) > 0
 
-        # Verify that the first child is a figure
+        # Verify that the first child is a Column containing a figure
         first_child = display.selected_pixel_waveform.children[0]
-        assert isinstance(first_child, figure)
+        from bokeh.models.layouts import Column
+
+        assert isinstance(first_child, Column)
+
+        # The figure is the second child of the column (after the export row)
+        waveform_figure = first_child.children[1]
+        assert isinstance(waveform_figure, figure)
 
         # Verify the figure has the expected properties
-        assert "selected pixel 0" in first_child.title.text
+        assert "selected pixel 0" in waveform_figure.title.text
 
 
 def test_camera_display_pixel_picker_callback_mixed_waveforms():
@@ -820,8 +826,10 @@ def test_camera_display_pixel_picker_callback_mixed_waveforms():
         assert len(display.selected_pixel_waveform.children) == 2
 
         # Verify the titles contain the expected keys
+        # Each child is a Column, and the figure is the second child (index 1)
         titles = [
-            child.title.text for child in display.selected_pixel_waveform.children
+            child.children[1].title.text
+            for child in display.selected_pixel_waveform.children
         ]
         assert any("WF-PHY" in title for title in titles)
         assert any("WF-PED" in title for title in titles)
@@ -835,7 +843,7 @@ def test_make_trigger_timestamps_vs_ids_export():
         )
         for _, (fig, header_col) in result.items():
             buttons = header_col.children[1].children
-            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
+            assert [b.label for b in buttons] == ["Export CSV"]
             assert any(fig.id in cls for cls in fig.css_classes)
 
 
@@ -843,29 +851,36 @@ def test_make_timelines_export():
     for runid in list(test_dict.keys()):
         categorized = categorize_source_data(test_dict[runid])
         result = make_timelines(timelines_data=categorized["timelines"], runid=runid)
-        for _, (fig, header_col) in result.items():
-            buttons = header_col.children[1].children
-            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
-            assert any(fig.id in cls for cls in fig.css_classes)
+        for parentkey in result.keys():
+            for childkey, (fig, header_col) in result[parentkey].items():
+                buttons = header_col.children[1].children
+                assert [b.label for b in buttons] == ["Export CSV"]
+                assert any(fig.id in cls for cls in fig.css_classes)
 
 
 def test_make_waveforms_export():
     for runid in list(test_dict.keys()):
         categorized = categorize_source_data(test_dict[runid])
         result = make_waveforms(waveforms_data=categorized["waveforms"], runid=runid)
-        for _, (fig, header_col) in result.items():
-            buttons = header_col.children[1].children
-            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
-            assert any(fig.id in cls for cls in fig.css_classes)
+        for parentkey in result.keys():
+            for childkey, (fig, header_col) in result[parentkey].items():
+                buttons = header_col.children[1].children
+                assert [b.label for b in buttons] == ["Export CSV"]
+                assert any(fig.id in cls for cls in fig.css_classes)
 
 
-def test_make_camera_export():
+def test_make_camera_displays_export():
     for runid in list(test_dict.keys()):
         categorized = categorize_source_data(test_dict[runid])
         result = make_camera_displays(
             camera_displays_data=categorized["camera_displays"], runid=runid
         )
-        for _, (fig, header_col) in result.items():
-            buttons = header_col.children[1].children
-            assert [b.label for b in buttons] == ["Export PNG", "Export CSV"]
-            assert any(fig.id in cls for cls in fig.css_classes)
+        for parentkey in result.keys():
+            for childkey, displays_to_show in result[parentkey].items():
+                # The last element in displays_to_show is the header column
+                header_col = displays_to_show[-1]
+                # The first element is the camera_display, get its figure
+                fig = displays_to_show[0].figure
+                buttons = header_col.children[1].children
+                assert [b.label for b in buttons] == ["Export CSV"]
+                assert any(fig.id in cls for cls in fig.css_classes)
