@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from ctapipe.containers import EventType, Field
@@ -31,7 +32,7 @@ logging.basicConfig(
     handlers=[logging.getLogger("__main__").handlers],
 )
 log = logging.getLogger(__name__)
-"""
+
 try:
     plt.style.use(
         os.path.join(
@@ -41,7 +42,7 @@ try:
     )
 except FileNotFoundError as e:
     raise e
-"""
+
 
 pixel_ids_block_combined = []
 
