@@ -767,12 +767,18 @@ def test_camera_display_pixel_picker_callback_with_waveforms():
         # Check the selected_pixel_waveform children were populated
         assert len(display.selected_pixel_waveform.children) > 0
 
-        # Verify that the first child is a figure
+        # Verify that the first child is a Column containing a figure
         first_child = display.selected_pixel_waveform.children[0]
-        assert isinstance(first_child, figure)
+        from bokeh.models.layouts import Column
+
+        assert isinstance(first_child, Column)
+
+        # The figure is the second child of the column (after the export row)
+        waveform_figure = first_child.children[1]
+        assert isinstance(waveform_figure, figure)
 
         # Verify the figure has the expected properties
-        assert "selected pixel 0" in first_child.title.text
+        assert "selected pixel 0" in waveform_figure.title.text
 
 
 def test_camera_display_pixel_picker_callback_mixed_waveforms():
@@ -828,8 +834,10 @@ def test_camera_display_pixel_picker_callback_mixed_waveforms():
         assert len(display.selected_pixel_waveform.children) == 2
 
         # Verify the titles contain the expected keys
+        # Each child is a Column, and the figure is the second child (index 1)
         titles = [
-            child.title.text for child in display.selected_pixel_waveform.children
+            child.children[1].title.text
+            for child in display.selected_pixel_waveform.children
         ]
         assert any("WF-PHY" in title for title in titles)
         assert any("WF-PED" in title for title in titles)
@@ -855,6 +863,7 @@ def test_make_camera_displays_with_badpix_and_pingpong():
     # Test BADPIX display
     display_badpix, slider_badpix, header_badpix = make_camera_display(
         badpix_data,
+        runid="test_run",
         parent_key="CAMERA-BADPIX-PHY-OVEREVENTS-HIGH-GAIN",
         child_key="CAMERA-BadPix-PHY-OverEVENTS-HIGH-GAIN",
     )
@@ -876,6 +885,7 @@ def test_make_camera_displays_with_badpix_and_pingpong():
 
     display_pingpong, slider_pingpong, header_pingpong = make_camera_display(
         pingpong_data,
+        runid="test_run",
         parent_key="CAMERA-PING-PONG-CHANGES-HIGH-GAIN",
         child_key="CAMERA-PingPong-Changes-High-Gain",
     )
@@ -1056,6 +1066,7 @@ def test_make_camera_display_with_keyerror_on_image():
     with patch("nectarchain.dqm.bokeh_app.camera_displays.logger"):
         display, _, _ = make_camera_display(
             wrong_size_data,
+            runid="test_run",
             parent_key="TEST-KEY",
             child_key="TEST-SUBKEY",
         )
@@ -1079,6 +1090,7 @@ def test_make_camera_display_missing_colorbar_label():
     with patch("nectarchain.dqm.bokeh_app.camera_displays.logger"):
         display, _, header = make_camera_display(
             test_data,
+            runid="test_run",
             parent_key="UNKNOWN-KEY-NOT-IN-LABELS",
             child_key="UNKNOWN-SUBKEY",
         )
@@ -1142,6 +1154,7 @@ def test_make_camera_display_with_pingpong():
 
     display, slider, header = make_camera_display(
         test_data,
+        runid="test_run",
         parent_key="CAMERA-PING-PONG-CHANGES-HIGH-GAIN",
         child_key="CAMERA-PingPong-Changes-High-Gain",
     )
@@ -1165,6 +1178,7 @@ def test_make_camera_display_low_gain():
 
     display, slider, header = make_camera_display(
         test_data,
+        runid="test_run",
         parent_key="TEST-LOW-GAIN-KEY",
         child_key="TEST-LOW-GAIN-SUBKEY",
     )
