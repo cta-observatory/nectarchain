@@ -483,8 +483,7 @@ class ChargeIntegrationHighLowGain(DQMSummary):
         """
 
         fig, ax = plt.subplots()
-        for i in range(trend.shape[0]):
-            ax.plot(np.arange(trend.shape[1]), trend[i, :], color="blue", alpha=0.5)
+        ax.plot(trend, color="blue", alpha=0.5)
 
         ax.set_xlabel("Event number")
         ax.set_ylabel("Value")
