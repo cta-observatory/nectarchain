@@ -77,3 +77,62 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           apptainer remote logout oras://${{ env.registry }}
+
+  # Build nectarchain as a standard Docker image from the Dockerfile and push
+  # it to the GitHub Container Registry under the "docker-" tag namespace
+  # (the "latest"/"<version>" tags are taken by the Apptainer ORAS artifact
+  # above — a Docker image and an ORAS artifact can't share a tag on GHCR).
+  build-deploy-docker:
+    runs-on: ubuntu-latest
+
+    permissions:
+      packages: write
+
+    env:
+      container: nectarchain
+      registry: ghcr.io
+
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # setuptools_scm computes the package version from git history; the
+          # `.git` dir is part of the Docker build context (see .dockerignore)
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set image tag
+        id: img
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            # Remove the leading "v" character
+            echo "tag=docker-${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            # Otherwise, the `docker-latest` tag is used by default
+            echo "tag=docker-latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Login to GitHub Container Registry
+        # Don't log into registry on pull request.
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.registry }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ env.container }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          # Build on every PR to validate the Dockerfile; push otherwise,
+          # and never on pull requests.
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ env.registry }}/${{ github.repository }}:${{ steps.img.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
