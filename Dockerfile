@@ -30,7 +30,7 @@ ENV MAMBA_ROOT_PREFIX=/opt/conda \
 
 # Make the `nectarchain` conda environment the default for every command run in
 # the container (equivalent to `mamba activate nectarchain`, plus the
-# `/.singularity_bash` initialisation below).
+# `/.container_bash` initialisation below).
 ENV CONDA_PREFIX=/opt/conda/envs/nectarchain \
     CONDA_DEFAULT_ENV=nectarchain \
     PATH=/opt/conda/envs/nectarchain/bin:/opt/conda/bin:${PATH}
@@ -147,16 +147,16 @@ EOF
 RUN ln -s /etc/grid-security/certificates ${CONDA_PREFIX}/etc/grid-security/.
 
 # Same shell initialisation as the Singularity recipe (see its `%environment`)
-RUN echo "## Activate nectarchain environment" >> /.singularity_bash \
- && echo "source /opt/conda/etc/profile.d/conda.sh" >> /.singularity_bash \
- && echo "source /opt/conda/etc/profile.d/mamba.sh" >> /.singularity_bash \
- && echo "conda activate nectarchain" >> /.singularity_bash
+RUN echo "## Activate nectarchain environment" >> /.container_bash \
+ && echo "source /opt/conda/etc/profile.d/conda.sh" >> /.container_bash \
+ && echo "source /opt/conda/etc/profile.d/mamba.sh" >> /.container_bash \
+ && echo "conda activate nectarchain" >> /.container_bash
 
 # ---------------------------------------------------------------------------
 # %runscript / %startscript section
 # ---------------------------------------------------------------------------
 # Default command: interactive bash in the nectarchain environment (mirrors
-# the recipe's `exec /bin/bash --noprofile --init-file /.singularity_bash`).
+# the recipe's `exec /bin/bash --noprofile --init-file /.container_bash`).
 # Any other command (`docker run nectarchain python ...`) works too, because
 # the nectarchain env is already first on PATH via the ENV above.
-CMD ["/bin/bash", "--noprofile", "--init-file", "/.singularity_bash", "-i"]
+CMD ["/bin/bash", "--noprofile", "--init-file", "/.container_bash", "-i"]

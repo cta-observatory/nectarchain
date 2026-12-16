@@ -23,10 +23,10 @@ From: condaforge/miniforge3
     action="${0##*/}"
     if [ "$action" = "shell" ]; then
         if [ "${SINGULARITY_SHELL:-}" = "/bin/bash" ]; then
-            set -- --noprofile --init-file /.singularity_bash
+            set -- --noprofile --init-file /.container_bash
         elif test -z "${SINGULARITY_SHELL:-}"; then
             export SINGULARITY_SHELL=/bin/bash
-            set -- --noprofile --init-file /.singularity_bash
+            set -- --noprofile --init-file /.container_bash
         fi
     fi
 
@@ -113,15 +113,15 @@ EOF
 EOF
     ln -s /etc/grid-security/certificates ${CONDA_PREFIX}/etc/grid-security/.
 
-    echo "## Activate nectarchain environment" >> /.singularity_bash
-    echo "source /opt/conda/etc/profile.d/conda.sh" >> /.singularity_bash
-    echo "source /opt/conda/etc/profile.d/mamba.sh" >> /.singularity_bash
-    echo "conda activate nectarchain" >> /.singularity_bash
+    echo "## Activate nectarchain environment" >> /.container_bash
+    echo "source /opt/conda/etc/profile.d/conda.sh" >> /.container_bash
+    echo "source /opt/conda/etc/profile.d/mamba.sh" >> /.container_bash
+    echo "conda activate nectarchain" >> /.container_bash
 
 %runscript
     echo "This is a miniforge container with a nectarchain environment"
-    exec /bin/bash --noprofile --init-file /.singularity_bash "$@"
+    exec /bin/bash --noprofile --init-file /.container_bash "$@"
 
 %startscript
     echo "This is a miniforge container with a nectarchain environment"
-    exec /bin/bash --noprofile --init-file /.singularity_bash "$@"
+    exec /bin/bash --noprofile --init-file /.container_bash "$@"
