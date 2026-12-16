@@ -7,9 +7,10 @@ import numpy as np
 
 # bokeh imports
 from bokeh.layouts import column
-from bokeh.models import Div, TabPanel
+from bokeh.models import ColumnDataSource, Div, SaveTool, TabPanel
 from bokeh.plotting import figure
 
+from nectarchain.dqm.bokeh_app.export_utils import make_export_row
 from nectarchain.dqm.bokeh_app.logging_config import setup_logger
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -56,6 +57,7 @@ def make_waveforms(waveforms_data, runid=None):
     colors_ped = ["red", "orange"]
 
     for parentkey in average_waveforms.keys():
+        data = {}
         colors = colors_phy if "PHY" in parentkey else colors_ped
 
         # Find corresponding all_waveforms key by removing -AVERAGE-
@@ -69,6 +71,9 @@ def make_waveforms(waveforms_data, runid=None):
             samples = np.arange(len(average_waveforms[parentkey][childkey]))
             avg_waveform = average_waveforms[parentkey][childkey]
 
+            data["samples"] = samples
+            data[childkey] = avg_waveform
+
             # Determine y-range from average waveform first
             y_min = np.min(avg_waveform) - np.abs(np.min(avg_waveform)) * 0.1
             y_max = np.max(avg_waveform) + np.abs(np.max(avg_waveform)) * 0.1
@@ -81,6 +86,9 @@ def make_waveforms(waveforms_data, runid=None):
                 pixel_waveforms = all_waveforms[all_parentkey][all_childkey]
                 lower_bound = np.percentile(pixel_waveforms, LOWER_PERCENTILE, axis=0)
                 upper_bound = np.percentile(pixel_waveforms, UPPER_PERCENTILE, axis=0)
+                data["lower_bound"] = lower_bound
+                data["upper_bound"] = upper_bound
+
                 y_min = min(
                     y_min, np.min(lower_bound) - np.abs(np.min(lower_bound)) * 0.1
                 )
@@ -193,8 +201,17 @@ def make_waveforms(waveforms_data, runid=None):
             fig.xaxis.axis_label_text_font_style = "normal"
             fig.yaxis.axis_label_text_font_style = "normal"
 
-            # waveforms[parentkey][childkey] = fig
-            waveforms[parentkey][childkey] = [fig, header]
+            source = ColumnDataSource(data=data)
+            export_row = make_export_row(
+                fig, source, base_filename=f"avgwf_and_2sigma_{runid}_{parentkey}"
+            )
+
+            for tool in fig.tools:
+                if isinstance(tool, SaveTool):
+                    tool.filename = f"avgwf_and_2sigma_{runid}_{parentkey}.png"
+                    break
+
+            waveforms[parentkey][childkey] = [fig, column(header, export_row)]
 
     logger.info(f"Successfully created waveform plots for run {runid}")
 
