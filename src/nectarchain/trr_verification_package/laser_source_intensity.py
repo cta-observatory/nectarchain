@@ -7,6 +7,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from ctapipe.containers import EventType
@@ -212,6 +213,7 @@ def main():
     intensity.
 
     """
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 

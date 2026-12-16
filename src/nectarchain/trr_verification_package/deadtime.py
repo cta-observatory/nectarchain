@@ -9,6 +9,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy import units as u
@@ -563,6 +564,7 @@ def run_deadtime(
     temp_output=None,
     test_type="trr",
 ):
+    matplotlib.use("Agg")
     (
         _,
         _,
@@ -791,6 +793,7 @@ def main():
             in a GUI.
     """
 
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
     log.setLevel(args.log.upper())

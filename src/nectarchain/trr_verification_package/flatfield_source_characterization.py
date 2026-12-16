@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import astropy.units as u
+import matplotlib
 import numpy as np
 import numpy.ma as ma
 from astropy.io import ascii
@@ -1082,6 +1083,7 @@ def get_spefilenames(
 def main():
     """Flat-field source characterization test B-TEL-1350."""
 
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
     log.setLevel(args.log.upper())

@@ -7,6 +7,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -139,6 +140,7 @@ def main():
     6. Generates an additional plot to visualize the charge resolution, including the\
         statistical limit.
     """
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 
@@ -189,6 +191,7 @@ def run_charge_resolution(
     output_dir="./",
     temp_output_args=None,
 ):
+    matplotlib.use("Agg")
     temp_output = os.path.abspath(temp_output_args) if temp_output_args else None
 
     log.debug(f"Output directory: {output_dir}")

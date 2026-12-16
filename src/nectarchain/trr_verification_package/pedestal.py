@@ -7,6 +7,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from ctapipe_io_nectarcam import N_PIXELS, N_SAMPLES
@@ -104,6 +105,7 @@ def main():
     and optionally saves the first plot to a temporary output file.
     """
 
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 

@@ -5,6 +5,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from ctapipe.core import run_tool
@@ -126,6 +127,7 @@ def main():
     file in that directory for the gui to use.
     """
 
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 

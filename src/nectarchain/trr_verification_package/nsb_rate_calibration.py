@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import h5py
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from ctapipe.containers import EventType, Field
@@ -255,6 +256,7 @@ def main():
     2. Processes the run and produces the\
           NSB rate as a function of intensity of NSB source.\
     """
+    matplotlib.use("Agg")
     parser = get_args()
     args = parser.parse_args()
 
