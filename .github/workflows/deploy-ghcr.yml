@@ -1,4 +1,4 @@
-name: Apptainer image
+name: Container images
 
 on:
   pull_request:

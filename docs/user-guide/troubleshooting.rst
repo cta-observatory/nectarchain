@@ -34,7 +34,12 @@ one may try to downgrade the version of the ``voms`` package, e.g.:
 Using a container
 ^^^^^^^^^^^^^^^^^
 
-The container alternative can then help having an environment with CTADIRAC fully configured.
+The container alternative can then help having an environment with CTADIRAC fully configured. With Docker, it should work out of the box, provided Docker is installed on your macOS:
+
+.. code-block:: console
+
+   $ docker run --rm -it oras://ghcr.io/cta-observatory/nectarchain:docker-latest
+
 However, `Apptainer <https://apptainer.org/>`_ is `not readily available on macOS <https://apptainer.org/docs/admin/main/installation.html#mac>`_,
 but there is a workaround using `lima virtualization technology <https://lima-vm.io/>`_
 on a Mac.
