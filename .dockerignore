@@ -1,0 +1,41 @@
+# Keep the Docker build context small.
+# IMPORTANT: do NOT exclude `.git` — setuptools_scm derives the package
+# version from it during `pip install -e .` in the Dockerfile.
+
+# Editor / IDE
+.idea
+.vscode
+
+# CI
+.github
+
+# Caches
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.ipynb_checkpoints
+__pycache__
+*.py[cod]
+
+# Build / package artifacts
+build
+dist
+*.egg-info
+src/nectarchain/_version.py
+src/nectarchain/_version_cache.py
+
+# Doc artifacts
+docs/_autosummary
+docs/_build
+
+# Jupyter / output data (large, not needed to build the environment)
+*.ipynb
+*.html
+*.h5
+*.hdf5
+*.fits
+*.fits.fz
+*.fits.gz
+
+# Logs / misc
+*.log
