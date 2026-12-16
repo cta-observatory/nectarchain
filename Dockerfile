@@ -72,20 +72,27 @@ RUN source /opt/conda/etc/profile.d/mamba.sh \
         --prefix /opt/conda/envs/nectarchain
 
 # Install nectarchain itself (editable, as in the recipe)
+#
+# Note: use `mamba activate`, not `conda activate`. Each RUN layer is a fresh,
+# non-interactive shell; `conda activate` additionally needs shell-init state
+# that only `conda init` persists, so it fails with "Run 'conda init' before
+# 'conda activate'". The `mamba` shell function installed by mamba.sh is
+# self-contained and works in any shell, exactly as in the recipe's `%post`
+# (which otherwise runs all commands in a single remaining shell).
 RUN source /opt/conda/etc/profile.d/mamba.sh \
- && conda activate nectarchain \
+ && mamba activate nectarchain \
  && pip install -e .
 
 # Optionally install and configure DIRAC
 RUN source /opt/conda/etc/profile.d/mamba.sh \
- && conda activate nectarchain \
+ && mamba activate nectarchain \
  && mamba install --quiet -y -c conda-forge "dirac-grid=8" \
  && mamba env config vars set \
         X509_CERT_DIR=${CONDA_PREFIX}/etc/grid-security/certificates \
         X509_VOMS_DIR=${CONDA_PREFIX}/etc/grid-security/vomsdir \
         X509_VOMSES=${CONDA_PREFIX}/etc/grid-security/vomses \
- && conda deactivate \
- && conda activate nectarchain \
+ && mamba deactivate \
+ && mamba activate nectarchain \
  && pip install "CTADIRAC<3" \
  && mamba clean --quiet -y --all
 
