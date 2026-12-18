@@ -2,7 +2,11 @@ import sys
 
 from PyQt5.QtWidgets import QApplication
 
-from nectarchain.acceptance_verification_package import hillas_validation, ped_vs_time
+from nectarchain.acceptance_verification_package import (
+    hillas_validation,
+    ped_vs_time,
+    spe_fit_white_target,
+)
 from nectarchain.trr_verification_package import deadtime
 from nectarchain.trr_verification_package.gui import TestRunner
 
@@ -17,6 +21,7 @@ class AcceptanceTestRunner(TestRunner):
         "Hillas parameter validation": hillas_validation,
         "Pedestal evolution in time": ped_vs_time,
         "Deadtime Test": deadtime,
+        "SPE white target gain calibration": spe_fit_white_target,
     }
 
 
